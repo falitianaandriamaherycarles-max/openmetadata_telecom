@@ -80,6 +80,66 @@ def create_tables_postgres():
                 FOREIGN KEY (FK_ID_appareil) REFERENCES DIM_APPAREIL(ID_appareil),
                 FOREIGN KEY (FK_ID_temps) REFERENCES DIM_TEMPS(ID_temps)
             );
+            """,
+            """
+            CREATE OR REPLACE VIEW V_CDR_DETAIL AS
+                SELECT 
+                    f.ID_CDR,
+                    a.MSISDN,
+                    a.Nom_client,
+                    s.Type_communication,
+                    s.Categorie,
+                    o.Nom_offre_commerciale,
+                    o.Prix_mensuel_eur,
+                    ap.Marque,
+                    ap.Modele,
+                    t.Jour,
+                    t.Mois,
+                    t.Trimestre,
+                    t.Annee,
+                    f.Volume_octets,
+                    f.Duree_sec,
+                    f.Montant_facture_eur
+                FROM FAITS_CDR f
+                JOIN DIM_ABONNE a   ON f.FK_ID_abonne = a.ID_abonne
+                JOIN DIM_SERVICE s  ON f.FK_ID_service = s.ID_service
+                JOIN DIM_OFFRE o    ON f.FK_ID_offre = o.ID_offre
+                JOIN DIM_APPAREIL ap ON f.FK_ID_appareil = ap.ID_appareil
+                JOIN DIM_TEMPS t    ON f.FK_ID_temps = t.ID_temps;
+            """,
+            """
+            CREATE OR REPLACE VIEW V_FACTURATION_PAR_ABONNE AS
+                SELECT 
+                    a.ID_abonne,
+                    a.MSISDN,
+                    a.Nom_client,
+                    COUNT(f.ID_CDR) AS nb_cdr,
+                    SUM(f.Montant_facture_eur) AS montant_total
+                FROM FAITS_CDR f
+                JOIN DIM_ABONNE a ON f.FK_ID_abonne = a.ID_abonne
+                GROUP BY a.ID_abonne, a.MSISDN, a.Nom_client;
+            """,
+            """
+                CREATE OR REPLACE VIEW V_USAGE_PAR_SERVICE AS
+                    SELECT 
+                        s.Type_communication,
+                        COUNT(f.ID_CDR) AS nb_cdr,
+                        AVG(f.Volume_octets) AS volume_moyen,
+                        AVG(f.Duree_sec) AS duree_moyenne,
+                        SUM(f.Montant_facture_eur) AS revenu_total
+                    FROM FAITS_CDR f
+                    JOIN DIM_SERVICE s ON f.FK_ID_service = s.ID_service
+                    GROUP BY s.Type_communication;
+            """,
+            """
+                CREATE OR REPLACE VIEW V_REVENUS_PAR_OFFRE AS
+                    SELECT 
+                        o.Nom_offre_commerciale,
+                        COUNT(f.ID_CDR) AS nb_cdr,
+                        SUM(f.Montant_facture_eur) AS revenu_total
+                    FROM FAITS_CDR f
+                    JOIN DIM_OFFRE o ON f.FK_ID_offre = o.ID_offre
+                    GROUP BY o.Nom_offre_commerciale;
             """
         ]
 
